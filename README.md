@@ -1,50 +1,58 @@
-# 1D linear convection solvers in Fortran
+# 1D linear convection solvers in Fortran, serial and MPI
 
-Four small finite-difference solvers for the 1D linear convection equation,
+Finite-difference solvers for the 1D linear convection equation,
 
-    du/dt + a du/dx = 0,    a = 1
+    du/dt + a du/dx = 0
 
-I wrote these in lab work on numerical methods. The problem is deliberately simple: a step is carried from left to right, so the exact answer is known and anything else you see is the scheme's own doing.
+I wrote these for the Numerical Methods for PDEs and HPC module of my MSc in CFD (2022). The problem is deliberately simple: a step is carried from left to right, so the exact answer is known and anything else you see is the scheme's own doing.
 
-## The problem
+## What's here
 
-| Setting | Value |
-|---|---|
-| Domain | -40 to 40 |
-| Initial condition | 0 for x <= 0, 1 for x > 0 |
-| Boundaries | u = 0 on the left, u = 1 on the right |
-| End time | t = 20, when the exact step sits at x = 20 |
+| File | Scheme | What to expect |
+|---|---|---|
+| `src/serial/upwind.f90` | First-order upwind | Bounded, smeared step |
+| `src/serial/ftcs.f90` | Forward time, central space | Oscillations: unconditionally unstable for pure convection |
+| `src/serial/lax_friedrichs.f90` | Lax-Friedrichs | Bounded but very diffusive |
+| `src/serial/lax_wendroff.f90` | Lax-Wendroff | Second order, with dispersive oscillations |
+| `src/serial/maccormack.f90` | MacCormack predictor-corrector | Second order, with dispersive oscillations |
+| `src/serial/leapfrog.f90` | Leapfrog (from lab work) | Second order, with dispersive oscillations |
+| `src/parallel/ftcs_mpi.f90` | FTCS with MPI | Domain decomposition version of FTCS |
 
-## The schemes
+## Settings
 
-| File | Scheme | Points | CFL | What to expect |
-|---|---|---|---|---|
-| `src/upwind.f90` | First-order upwind | 1000 | 0.9 | Stays between 0 and 1, slightly smeared step |
-| `src/ftcs.f90` | Forward time, central space | 100 | 0.009 | Oscillations. The scheme is unconditionally unstable for pure convection; the small time step only slows the growth |
-| `src/lax_friedrichs.f90` | Lax-Friedrichs | 100 | 0.009 | No oscillations, but very diffusive at such a small CFL number |
-| `src/leapfrog.f90` | Leapfrog | 100 | 0.009 | Second order, with dispersive oscillations behind the step |
+| | Five coursework schemes | Leapfrog | MPI FTCS |
+|---|---|---|---|
+| Wave speed a | 1.5 | 1 | 1.5 |
+| Grid points | 100 | 100 | 16,000 |
+| CFL | 0.09 | 0.009 | 0.09 |
+| End time | 5 | 20 | 10 |
 
-The grids and CFL numbers differ, so these runs show how each scheme behaves. They are not a like-for-like accuracy comparison.
+All use the domain -40 to 40, with u = 0 on the left, u = 1 on the right and a step at x = 0. Edit the values at the top of a file to change them.
+
+## The MPI version
+
+The grid is split into equal blocks, one per process. At each time step neighbouring processes swap one ghost cell with `MPI_SENDRECV`, and `MPI_GATHER` collects the solution on rank 0 at the end. `MPI_WTIME` times the communication and computation separately.
+
+I ran it on 2 to 64 processes. At 16,000 points, communication took a large share of the run time: each process had little work to do between exchanges.
+
+Use a process count that divides 16,000 exactly, otherwise the leftover points are not gathered. Remember that FTCS itself is unstable, so this is a study of the parallel method, not a solution to trust.
 
 ## Build and run
 
-With gfortran:
+Serial, with gfortran:
 
-    gfortran -O2 -fdefault-real-8 -fdefault-double-8 src/upwind.f90 -o upwind
+    gfortran -O2 src/serial/upwind.f90 -o upwind
     ./upwind
 
-I originally built them with the Intel compiler:
+MPI:
 
-    ifort -r8 -O2 -fp-model precise src/upwind.f90 -o upwind
+    mpif90 -O2 src/parallel/ftcs_mpi.f90 -o ftcs_mpi
+    mpirun -np 4 ./ftcs_mpi
 
-Each program writes `initial.dat` and `final.dat` (two columns: x and u) into the current folder, overwriting any that are there. Plot them with whatever you like.
-
-## Notes
-
-The first commit holds the code as it was in the lab. The second fixes the central-difference factor, which multiplied by the grid spacing instead of dividing by it, and the leapfrog start-up and output step.
+The programs write `.dat` files (x and u, plus `Time.dat` for the MPI timings) into the current folder. Each run overwrites them.
 
 ## Possible next steps
 
-- Run all schemes on the same grid and CFL number, and add error norms
+- Apply the same decomposition to the stable schemes
+- Use non-blocking communication and overlap it with computation
 - Read the grid size and CFL number from an input file
-- Move the schemes into one program that shares the setup and output
