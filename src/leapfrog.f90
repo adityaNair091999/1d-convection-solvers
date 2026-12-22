@@ -1,4 +1,4 @@
-program lab1
+program leapfrog
 	implicit none 
 	real :: del_x, leng, dt, cfl, u , t_ini, t_fin
 	integer :: i, grid_points, t, ran1, ran2 , j, counter, counter2
@@ -46,7 +46,7 @@ program lab1
 
 		fin(i,2)=0.5D0*(SIGN(1.0,x_cord(i)) + 1.0D0)  !SIGN Function
 	END DO
-	fin(:,1) = 0
+	fin(:,1) = fin(:,2)  ! first step: previous level = initial condition
 
 	open(30,file="initial.dat", form="formatted",status="replace")
 	DO i=0,grid_points-1
@@ -70,7 +70,7 @@ program lab1
 		!Solving the descritized Equation
 		do i=1,grid_points-2
 		
-			fin(i,3)=fin(i,1)-(dt*u/2 * del_x)*(fin(i+1,2)-fin(i-1,2))
+			fin(i,3)=fin(i,1)-(dt*u/(2 * del_x))*(fin(i+1,2)-fin(i-1,2))
 
 		end do
 		
@@ -95,7 +95,7 @@ program lab1
 	!final data file 
 	open(90,file="final.dat", form="formatted",status="replace")
 	DO i=0,grid_points-1
-	WRITE(90,*)x_cord(i), fin(i,1)
+	WRITE(90,*)x_cord(i), fin(i,2)
 	END DO
 	close(90)
 	
@@ -104,7 +104,7 @@ program lab1
 	
 	
 
-end program lab1
+end program leapfrog
 		
 
 

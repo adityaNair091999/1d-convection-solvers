@@ -1,4 +1,4 @@
-program lab1
+program upwind
 	implicit none 
 	real :: del_x, leng, dt, cfl, u , t_ini, t_fin
 	integer :: i, grid_points, t, ran1, ran2 , j, counter
@@ -96,7 +96,7 @@ program lab1
 	
 	
 
-end program lab1
+end program upwind
 		
 
 

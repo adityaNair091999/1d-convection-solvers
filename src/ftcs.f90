@@ -1,4 +1,4 @@
-program lab1
+program ftcs
 	implicit none 
 	real :: del_x, leng, dt, cfl, u , t_ini, t_fin
 	integer :: i, grid_points, t, ran1, ran2 , j, counter
@@ -65,7 +65,7 @@ program lab1
 		!Solving the descritized Equation
 		do i=1,grid_points-2
 		
-			fin(i,2)=fin(i,1)-(dt*u/2 * del_x)*(fin(i+1,1)-fin(i-1,1))
+			fin(i,2)=fin(i,1)-(dt*u/(2 * del_x))*(fin(i+1,1)-fin(i-1,1))
 
 		end do
 		
@@ -96,7 +96,7 @@ program lab1
 	
 	
 
-end program lab1
+end program ftcs
 		
 
 
